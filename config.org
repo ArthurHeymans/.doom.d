@@ -31,9 +31,15 @@ GCMH's forced collections after short typing pauses cause visible stalls.
 Disable it and retain Doom's 64 MiB threshold for automatic collection.
 Set GCMH's low threshold too: disabling the mode again restores that value,
 even when the mode is already off.
+Removing the hook also means ~gcmh.el~ is never loaded, so pre-define
+~gcmh-high-cons-threshold~: Doom's ~+lsp-optimization-mode~ (run on
+~eglot-managed-mode~, e.g. when opening a Rust file) reads and sets it
+unconditionally and errors with "Symbol's value as variable is void"
+otherwise.  A later ~defcustom~ in ~gcmh.el~ will not clobber this value.
 
 #+begin_src elisp :tangle config.el
 (remove-hook 'doom-first-buffer-hook #'gcmh-mode)
+(defvar gcmh-high-cons-threshold (* 64 1024 1024))
 (setq gc-cons-threshold (* 64 1024 1024))
 (after! gcmh
   ;; Disabling the mode resets gc-cons-threshold to this value.
@@ -135,7 +141,8 @@ Display battery and time in the modeline using the common european time notation
     (setq ewm-input-config
           `((touchpad :natural-scroll nil :dwt t)
             (trackpoint :accel-speed ,trackpoint-accel-speed)
-            (keyboard :xkb-layouts "us"
+            (keyboard :repeat-delay 400
+                      :xkb-layouts "us"
                       :xkb-options "caps:ctrl_modifier")
             ("HID 04d9:1400" :xkb-layouts "nl"
              :xkb-options "caps:ctrl_modifier,ctrl:swap_lwin_lctl")
@@ -1520,7 +1527,7 @@ bearer token lives in ~/.authinfo.gpg~:
 #+begin_src elisp :tangle packages.el
 (package! t3-code
   :recipe (:host github :repo "ArthurHeymans/emacs-t3-code")
-  :pin "f0845bc9d02a40a261eb54b1d51f11e81f4ecab0")
+  :pin "a6962d9186e0868f40a2936233bb21fea51a0ddf")
 #+end_src
 #+begin_src elisp :tangle config.el
 (use-package! t3-code
@@ -2521,7 +2528,7 @@ when resolving remote programs.
   :recipe (:host github
            :repo "ArthurHeymans/emacs-tramp-rpc"
            :files ("lisp/*.el"))
-  :pin "c00e7171cb390a8bf53ec818ea95167a0d8b7945")
+  :pin "ecf72148fdbf20c1d13b5266bb0cad7b7ea6fcc3")
 #+end_src
 #+begin_src elisp :tangle config.el
 (setq tramp-rpc-deploy-git-build-policy 'release)
