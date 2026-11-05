@@ -1527,7 +1527,7 @@ bearer token lives in ~/.authinfo.gpg~:
 #+begin_src elisp :tangle packages.el
 (package! t3-code
   :recipe (:host github :repo "ArthurHeymans/emacs-t3-code")
-  :pin "a6962d9186e0868f40a2936233bb21fea51a0ddf")
+  :pin "ef939c87d94dd236367ca2ce2d87c8fa98f0b5d9")
 #+end_src
 #+begin_src elisp :tangle config.el
 (use-package! t3-code
