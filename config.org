@@ -27,27 +27,26 @@ Required for using built-in ~auth-source-pick-first-password~
 
 ** Basic Settings
 *** Garbage collection during background updates
-GCMH's forced collections after short typing pauses cause visible stalls.
-Disable it and retain Doom's 64 MiB threshold for automatic collection.
-Set GCMH's low threshold too: disabling the mode again restores that value,
-even when the mode is already off.
-Removing the hook also means ~gcmh.el~ is never loaded, so pre-define
-~gcmh-high-cons-threshold~: Doom's ~+lsp-optimization-mode~ (run on
-~eglot-managed-mode~, e.g. when opening a Rust file) reads and sets it
-unconditionally and errors with "Symbol's value as variable is void"
-otherwise.  A later ~defcustom~ in ~gcmh.el~ will not clobber this value.
+GCMH's idle collections can cause visible stalls while EWM is running.
+Keep the mode disabled, but load its definitions: Doom's LSP optimization mode
+reads ~gcmh-high-cons-threshold~ even when GCMH is off.  Normal automatic GC
+remains enabled at 64 MiB.  Loading the library does not enable the mode.
+
+EWM's compositor-owned repeat avoids false repeats during compositor stalls for
+Wayland keyboard v10 clients; legacy clients still use client-side repeat and
+can repeat during a sufficiently long stall.  Disabling GCMH reduces one source
+of pauses but cannot eliminate every stall or fix legacy clients completely.
 
 #+begin_src elisp :tangle config.el
 (remove-hook 'doom-first-buffer-hook #'gcmh-mode)
-(defvar gcmh-high-cons-threshold (* 64 1024 1024))
+(require 'gcmh)
+(setq gcmh-high-cons-threshold (* 64 1024 1024)
+      gcmh-low-cons-threshold (* 64 1024 1024))
+;; Disabling GCMH forgets its timer without cancelling it.
+(when (timerp gcmh-idle-timer)
+  (cancel-timer gcmh-idle-timer))
+(gcmh-mode -1)
 (setq gc-cons-threshold (* 64 1024 1024))
-(after! gcmh
-  ;; Disabling the mode resets gc-cons-threshold to this value.
-  (setq gcmh-low-cons-threshold (* 64 1024 1024))
-  ;; Disabling GCMH forgets its timer without cancelling it.
-  (when (timerp gcmh-idle-timer)
-    (cancel-timer gcmh-idle-timer))
-  (gcmh-mode -1))
 #+end_src
 *** Grep no ask for save
 #+begin_src elisp :tangle config.el
