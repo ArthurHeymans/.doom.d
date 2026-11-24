@@ -175,13 +175,25 @@ Display battery and time in the modeline using the common european time notation
         (mapc #'ednc-dismiss-notification (ednc-notifications))
       (user-error "EDNC is not installed; run doom sync")))
 
-  ;; EWM publishes ewm-mode only after compositor readiness.  EDNC must
-  ;; start then, not during package loading in an ordinary editor session.
-  ;; EWM supplies the theme background; no wallpaper service is configured.
+  ;; EWM publishes ewm-mode only after compositor readiness.  Start
+  ;; session services here, not during ordinary editor startup.
   (add-hook 'ewm-mode-hook
             (defun +ewm-start-notifications-h ()
               (when (require 'ednc nil t)
                 (ednc-mode 1))))
+
+  (defun +ewm-start-wallpaper-h ()
+    "Start the wallpaper daemon for this EWM session."
+    (when (and ewm-mode
+               (not (process-live-p (get-process "awww-daemon"))))
+      (when-let* ((daemon (executable-find "awww-daemon")))
+        (make-process :name "awww-daemon"
+                      :buffer "*awww-daemon*"
+                      :command (list daemon)
+                      :connection-type 'pipe
+                      :noquery t))))
+
+  (add-hook 'ewm-mode-hook #'+ewm-start-wallpaper-h)
   (setopt ewm-idle 600)) ; blank monitors after 10 minutes
 #+end_src
 ** Doom graphical-frame initialization
@@ -1113,7 +1125,7 @@ Add package to use LLM to create PR messages
 ***** Majutsu
 #+begin_src elisp :tangle packages.el
 ;(package! majutsu :recipe (:host github :repo "0WD0/majutsu") :pin "2e1861745a954446eb310209d34fba3b5ae37ea1")
-(package! majutsu :recipe (:host github :repo "ArthurHeymans/majutsu") :pin "8da459d2e0ce9e2affb1dcbf2f7fe45b3fb87c16")
+(package! majutsu :recipe (:host github :repo "ArthurHeymans/majutsu") :pin "0dea5c560e621cafd6e9fbde4e15f0ba18d6ff23")
 #+end_src
 
 #+begin_src elisp :tangle config.el
