@@ -2586,6 +2586,11 @@ toggles, and cycles those buffers; it must not install competing display rules.
 #+end_src
 
 ** Search Tools
+*** Completion icons
+Keep the upstream killed-buffer fix until Doom's Vertico pin includes it.
+#+begin_src elisp :tangle packages.el
+(package! nerd-icons-completion :pin "a0ac2f84a83cc2fe003d7b265b49fcb6e0e8c1f6")
+#+end_src
 *** Consult
 #+begin_src elisp :tangle config.el
 (map! :leader
@@ -2662,42 +2667,6 @@ https://github.com/AdaCore/ada_language_server/issues/1204
   (advice-add 'eglot--format-markup :filter-return #'my/eglot-normalize-crlf))
 #+end_src
 
-** Pilish Markdown query compatibility
-The Emacs 30.2/tree-sitter 0.26 combination rejected ~md-ts-mode~'s native
-~#match~ spelling.  Pilish chat buffers inherit that mode.  Keep this narrow
-query replacement until the runtime accepts the original predicate; it does
-not change other Markdown font-lock features.
-
-#+begin_src elisp :tangle config.el
-(after! pilish
-  (defun my/pilish-fix-md-ts-predicate-query ()
-    (when (and (boundp 'treesit-font-lock-settings)
-               (fboundp 'treesit-query-language)
-               (treesit-language-available-p 'markdown))
-      (setq-local treesit-font-lock-settings
-                  (mapcar
-                   (lambda (setting)
-                     (if (and (eq (ignore-errors
-                                    (treesit-query-language (car setting)))
-                                  'markdown)
-                              (eq (nth 2 setting) 'paragraph)
-                              (eq (nth 3 setting) 'prepend))
-                         (list (treesit-query-compile
-                                'markdown
-                                '((block_quote) @md-ts-block-quote
-                                  (block_quote_marker) @md-ts--fontify-delimiter
-                                  (block_continuation) @md-ts--fontify-delimiter
-                                  (fenced_code_block) @md-ts--fontify-fenced-code-block)
-                                t)
-                               (nth 1 setting) (nth 2 setting) (nth 3 setting))
-                       setting))
-                   treesit-font-lock-settings))
-      (when (fboundp 'treesit-font-lock-recompute-features)
-        (treesit-font-lock-recompute-features '(paragraph) nil 'markdown))))
-  (add-hook 'pilish-chat-mode-hook
-            #'my/pilish-fix-md-ts-predicate-query))
-#+end_src
-
 ** Modeline battery status without displayable text
 The local ~doom-modeline-update-battery-status~ still uses ~substring~ with
 an end index of -1.  During daemon startup both its icon and text can be empty,
@@ -2727,35 +2696,8 @@ Use the beginning of the next line instead; it is the same position when a
 newline is present and safely clamps to ~point-max~ on the final unterminated
 line.
 
-Also normalize Doom's current +icons Ibuffer format.  It contains
-~(vc-status 12 :left)~, which Emacs 30 reads as MIN = 12 and MAX = ~:left~;
-when the VC status is wide enough, redisplay fails with
-~wrong-type-argument number-or-marker-p, :left~.  The normalized form is
-~(vc-status 12 12 :left)~.
-
 #+begin_src elisp :tangle config.el
 (after! ibuffer
-  (defun my/ibuffer-normalize-format-entry (entry)
-    "Return ENTRY with legacy `(COLUMN MIN ALIGN ...)' syntax normalized.
-Emacs 30 expects `(COLUMN MIN MAX ALIGN ...)' when an Ibuffer column
-specifies alignment.  Doom's +icons Ibuffer format currently contains
-`(vc-status 12 :left)', which makes `:left' the MAX width and eventually
-raises `wrong-type-argument number-or-marker-p'."
-    (if (and (consp entry)
-             (integerp (nth 1 entry))
-             (keywordp (nth 2 entry)))
-        (append (list (nth 0 entry) (nth 1 entry) (nth 1 entry))
-                (nthcdr 2 entry))
-      entry))
-
-  (setq ibuffer-formats
-        (mapcar (lambda (format)
-                  (mapcar #'my/ibuffer-normalize-format-entry format))
-                ibuffer-formats)
-        ibuffer-compiled-formats nil)
-  (when (boundp 'ibuffer-compiled-filter-formats)
-    (setq ibuffer-compiled-filter-formats nil))
-
   (defun ibuffer-map-lines (function &optional nomodify group)
     "Call FUNCTION for each buffer.
 Set the ibuffer modification flag unless NOMODIFY is non-nil.
@@ -2837,33 +2779,4 @@ the buffer object itself and the current mark symbol."
           (goto-char (point-min))
           (ibuffer-forward-line 0)
           (ibuffer-forward-line (1- target-line-offset)))))))
-#+end_src
-
-** nerd-icons-completion killed buffer candidates
-~consult-buffer~ stores the original buffer object in the candidate's
-~multi-category~ property.  If that buffer is killed while Vertico is still
-rendering the candidate list, ~nerd-icons-completion~ receives a killed buffer
-object.  ~(get-buffer KILLED-BUFFER)~ returns that same killed buffer, so the
-upstream nil check is not enough and ~with-current-buffer~ signals
-~Selecting deleted buffer~.
-
-#+begin_src elisp :tangle config.el
-(after! nerd-icons-completion
-  (cl-defmethod nerd-icons-completion-get-icon (cand (_cat (eql buffer)))
-    "Return an icon for live buffer candidate CAND; ignore stale buffers."
-    (let ((buf (cond ((bufferp cand) cand)
-                     ((stringp cand) (get-buffer cand)))))
-      (if (buffer-live-p buf)
-          (condition-case nil
-              (let ((icon (with-current-buffer buf
-                            (nerd-icons-icon-for-buffer
-                             :height nerd-icons-completion-icon-size))))
-                (concat
-                 (if (symbolp icon)
-                     (nerd-icons-faicon "nf-fa-sticky_note_o"
-                                        :height nerd-icons-completion-icon-size)
-                   icon)
-                 " "))
-            (error ""))
-        ""))))
 #+end_src
