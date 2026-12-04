@@ -972,6 +972,116 @@ add a =.dir-locals.el= at the project root:
    (gpr-ts-mode . eglot-ensure)))
 
 #+end_src
+*** FPGA / HDL
+SystemVerilog and VHDL use the tree-sitter modes ~verilog-ts-mode~ and
+~vhdl-ts-mode~, extended by ~verilog-ext~ and ~vhdl-ext~ (hierarchy,
+beautify, port connections, templates, navigation).  The grammars come from
+nixpkgs (=treesit-grammars.with-all-grammars=); Doom falls back to
+~verilog-mode~ / ~vhdl-mode~ when they are missing.
+
+Language servers: =verible-verilog-ls= (nixpkgs =verible=) and =vhdl_ls=
+(nixpkgs =vhdl-ls=).  Eglot only starts when the server is on ~PATH~.  For
+semantic analysis of large SystemVerilog code bases, set
+~my/verilog-language-server~ to ~("slang-server")~ and give it a file list;
+the Eglot command and the ~PATH~ check both read that variable.
+
+#+begin_src elisp :tangle packages.el
+(package! verilog-ts-mode)
+(package! verilog-ext)
+(package! vhdl-ts-mode)
+(package! vhdl-ext)
+(package! fpga)
+#+end_src
+
+#+begin_src elisp :tangle config.el
+;; Doom's fallback recipe points at alemuller's grammar, but vhdl-ts-mode's
+;; queries are written against this one (also the grammar nixpkgs ships).
+(after! treesit
+  (setf (alist-get 'vhdl treesit-language-source-alist)
+        '("https://github.com/jpt13653903/tree-sitter-vhdl")))
+
+(set-tree-sitter! 'verilog-mode 'verilog-ts-mode '(systemverilog))
+(set-tree-sitter! 'vhdl-mode 'vhdl-ts-mode '(vhdl))
+
+(defvar my/verilog-language-server '("verible-verilog-ls")
+  "Eglot command for SystemVerilog buffers.")
+
+(defvar my/vhdl-language-server '("vhdl_ls")
+  "Eglot command for VHDL buffers.")
+
+(after! eglot
+  (add-to-list 'eglot-server-programs
+               `((verilog-mode verilog-ts-mode)
+                 . ,(lambda (&rest _) my/verilog-language-server)))
+  (add-to-list 'eglot-server-programs
+               `((vhdl-mode vhdl-ts-mode)
+                 . ,(lambda (&rest _) my/vhdl-language-server))))
+
+(defun my/hdl-lsp-maybe ()
+  "Start Eglot when the language server for this HDL buffer is installed."
+  (when (executable-find (car (if (derived-mode-p 'vhdl-mode)
+                                  my/vhdl-language-server
+                                my/verilog-language-server)))
+    (lsp!)))
+
+;; Doom runs only the local-vars hook of the exact major mode, so both the
+;; classic and the tree-sitter mode need one.
+(add-hook! '(verilog-mode-local-vars-hook verilog-ts-mode-local-vars-hook
+             vhdl-mode-local-vars-hook vhdl-ts-mode-local-vars-hook)
+           #'my/hdl-lsp-maybe)
+
+;; Eglot provides xref, completion and formatting and Flymake replaces
+;; Flycheck, so those features stay off.
+(use-package! verilog-ext
+  ;; verilog-ts-mode derives from verilog-mode, so this hook covers both.
+  :hook (verilog-mode . verilog-ext-mode)
+  :init
+  (setq verilog-ext-feature-list
+        '(font-lock hierarchy beautify navigation template compilation
+          imenu which-func hideshow ports))
+  :config
+  (verilog-ext-mode-setup))
+
+(use-package! vhdl-ext
+  ;; vhdl-ts-mode derives from vhdl-mode, so this hook covers both.
+  :hook (vhdl-mode . vhdl-ext-mode)
+  :init
+  (setq vhdl-ext-feature-list
+        '(font-lock hierarchy beautify navigation template compilation
+          imenu which-func hideshow))
+  :config
+  (vhdl-ext-mode-setup))
+#+end_src
+
+**** Constraint files
+~fpga~ provides modes for Vivado =.xdc=, Quartus =.sdc= / =.qsf= and Yosys
+=.ys= files, plus vendor shells and compilation modes with error navigation.
+Its autoloads claim every =.xdc= file, which would catch the GNU ld scripts
+in coreboot's cross toolchain, and every =.gn= file for Cadence Genus.
+
+#+begin_src elisp :tangle config.el
+(use-package! fpga
+  :defer t
+  :init
+  (setq fpga-feature-list '(xilinx altera lattice yosys)))
+
+(add-to-list 'auto-mode-alist '("/ldscripts/[^/]+\\.x[a-z]*\\'" . ld-script-mode))
+(setq auto-mode-alist (rassq-delete-all 'fpga-cadence-genus-mode auto-mode-alist))
+#+end_src
+
+Pin constraints (Gowin =.cst=, Lattice =.lpf=, iCE40 =.pcf=) use my
+~hdl-constraints~ package: highlighting, completion of attributes and
+values, imenu, and a Flymake check for duplicate pin assignments.  Board
+files shared between designs (e.g. Apicula's examples) reuse pins on
+purpose; disable that check there with
+~((hdl-constraints-base-mode . ((hdl-constraints-check-pin-conflicts . nil))))~
+in =.dir-locals.el=.
+
+#+begin_src elisp :tangle packages.el
+(package! hdl-constraints
+  :recipe (:host github :repo "ArthurHeymans/hdl-constraints")
+  :pin "dd81329cf6611cc859255f02e78a6451ba173895")
+#+end_src
 
 ** Development Tools
 *** Eglot configuration
