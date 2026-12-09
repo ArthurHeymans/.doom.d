@@ -1652,9 +1652,7 @@ bearer token lives in ~/.authinfo.gpg~:
 #+end_src
 #+begin_src elisp :tangle config.el
 (use-package! t3-code
-  :commands (t3-code t3-code-ledger t3-code-new-thread t3-code-switch-thread
-             t3-code-resume t3-code-search-threads t3-code-connect-prompt
-             t3-code-reconnect-with-token)
+  :defer t
   :init (defalias 't3 't3-code)
   :config
   (setq t3-code-default-endpoint "http://127.0.0.1:13773"))
