@@ -1648,12 +1648,13 @@ bearer token lives in ~/.authinfo.gpg~:
 #+begin_src elisp :tangle packages.el
 (package! t3-code
   :recipe (:host github :repo "ArthurHeymans/emacs-t3-code")
-  :pin "ef939c87d94dd236367ca2ce2d87c8fa98f0b5d9")
+  :pin "57410f40f3279d29bddc80f3fb69167c6ef0ac7c")
 #+end_src
 #+begin_src elisp :tangle config.el
 (use-package! t3-code
   :commands (t3-code t3-code-ledger t3-code-new-thread t3-code-switch-thread
-             t3-code-resume t3-code-search-threads t3-code-connect-prompt)
+             t3-code-resume t3-code-search-threads t3-code-connect-prompt
+             t3-code-reconnect-with-token)
   :init (defalias 't3 't3-code)
   :config
   (setq t3-code-default-endpoint "http://127.0.0.1:13773"))
