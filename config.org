@@ -168,6 +168,13 @@ Display battery and time in the modeline using the common european time notation
   (keymap-set ewm-mode-map "M-&" (ewm-key :intercept))
   (keymap-set ewm-mode-map "M-y" (ewm-key :intercept :fullscreen))
 
+  ;; Prefix titled surface buffers with the app id so buffer switching can
+  ;; match on the application name as well as the window title.
+  (defun +ewm-buffer-name (app title _id)
+    "Name a surface buffer after APP and TITLE, or APP alone while untitled."
+    (format "*ewm:%s*" (if (member title '(nil "")) app (format "%s: %s" app title))))
+  (setq ewm-buffer-name-function #'+ewm-buffer-name)
+
   (defun +ewm-dismiss-all-notifications ()
     "Dismiss all active EDNC notifications."
     (interactive)
