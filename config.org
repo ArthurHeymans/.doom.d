@@ -167,6 +167,11 @@ Display battery and time in the modeline using the common european time notation
   (keymap-set ewm-mode-map "M-`" (ewm-key :intercept))
   (keymap-set ewm-mode-map "M-&" (ewm-key :intercept))
   (keymap-set ewm-mode-map "M-y" (ewm-key :intercept :fullscreen))
+  ;; ws-butler-after-change runs after ewm-surface--after-change deletes the
+  ;; inserted text, throws args-out-of-range, and Emacs clears
+  ;; after-change-functions in the surface buffer.
+  (after! ws-butler
+    (add-to-list 'ws-butler-global-exempt-modes 'ewm-surface-mode))
 
   ;; Prefix titled surface buffers with the app id so buffer switching can
   ;; match on the application name as well as the window title.
