@@ -1247,7 +1247,7 @@ Add package to use LLM to create PR messages
 ***** Majutsu
 #+begin_src elisp :tangle packages.el
 ;(package! majutsu :recipe (:host github :repo "0WD0/majutsu") :pin "2e1861745a954446eb310209d34fba3b5ae37ea1")
-(package! majutsu :recipe (:host github :repo "ArthurHeymans/majutsu") :pin "0dea5c560e621cafd6e9fbde4e15f0ba18d6ff23")
+(package! majutsu :recipe (:host github :repo "ArthurHeymans/majutsu") :pin "1bd8af43e74ee9a610c84879fefe5a70ff119a87")
 #+end_src
 
 #+begin_src elisp :tangle config.el
