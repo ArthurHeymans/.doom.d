@@ -2660,7 +2660,7 @@ when resolving remote programs.
   :recipe (:host github
            :repo "ArthurHeymans/emacs-tramp-rpc"
            :files ("lisp/*.el"))
-  :pin "ae064e2534a5f69f78a9d009287be394c14ce22d")
+  :pin "4d9a7be3e4465770304e9bc7e3ad3bde57f14576")
 #+end_src
 #+begin_src elisp :tangle config.el
 (setq tramp-rpc-deploy-git-build-policy 'release)
